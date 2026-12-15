@@ -9,13 +9,16 @@ import com.github.uoxx3.volleyplus.request.StreamableRequest;
 
 import org.intellij.lang.annotations.MagicConstant;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,7 +27,7 @@ import java.util.stream.Stream;
 
 public class DynamicHurlStack extends HurlStack {
 
-    @SuppressWarnings({"MagicConstant", "SimplifyStreamApiCallChains"})
+    @SuppressWarnings({"MagicConstant"})
     @Override
     public HttpResponse executeRequest(
         Request<?> request,
@@ -37,7 +40,7 @@ public class DynamicHurlStack extends HurlStack {
 
         // Generate new streaming request
         URL           requestUlr = new URL(request.getUrl());
-        URLConnection connection = requestUlr.openConnection();
+        URLConnection connection = createConnection(requestUlr);
 
         if (!(connection instanceof HttpURLConnection httpConnection)) {
             throw new IOException("Invalid HttpConnection");
@@ -52,7 +55,7 @@ public class DynamicHurlStack extends HurlStack {
 
         // Configure http connection
         int requestMethod = request.getMethod();
-        assert requestMethod > -1 && requestMethod < 8 : "Invalid request method";
+        assert requestMethod >= -1 && requestMethod <= 8 : "Invalid request method";
 
         httpConnection.setRequestMethod(getHttpMethodName(requestMethod));
         long contentLength = streamRequest.getContentLength();
@@ -74,6 +77,12 @@ public class DynamicHurlStack extends HurlStack {
 
         for (Map.Entry<String, String> header : allHeaders) {
             httpConnection.setRequestProperty(header.getKey(), header.getValue());
+        }
+
+        // Configure the Content-Type header
+        String contentType = request.getBodyContentType();
+        if (contentType != null && !contentType.isBlank()) {
+            httpConnection.setRequestProperty("Content-Type", contentType);
         }
 
         // Write to output stream
@@ -100,18 +109,59 @@ public class DynamicHurlStack extends HurlStack {
                     .map(value -> new Header(key, value));
             }).collect(Collectors.toList());
 
-        InputStream inputStream = responseCode < 400 ?
-            httpConnection.getInputStream() :
-            httpConnection.getErrorStream();
+        InputStream rawResponseStream = getRawResponseStream(
+            httpConnection,
+            responseCode
+        );
 
         return new HttpResponse(
             responseCode,
             responseHeaders,
             httpConnection.getContentLength(),
-            inputStream
+            rawResponseStream
         );
     }
 
+    @NotNull
+    private static List<Header> convertHeaders(@Nullable Map<String, List<String>> headers) {
+        if (headers == null) return Collections.emptyList();
+
+        return headers
+            .entrySet()
+            .stream()
+            .flatMap((map) -> {
+                String       key     = map.getKey();
+                List<String> entries = map.getValue();
+
+                // Generate new list depending on the key
+                if (key == null) return Stream.of();
+
+                return entries.stream()
+                    .map(value -> new Header(key, value));
+            }).collect(Collectors.toList());
+    }
+
+    @Nullable
+    private static InputStream getRawResponseStream(
+        @NotNull HttpURLConnection connection,
+        int responseCode
+    ) throws IOException {
+        InputStream rawResponseStream = responseCode < 400 ?
+            connection.getInputStream() :
+            connection.getErrorStream();
+
+        return rawResponseStream != null ?
+            new FilterInputStream(rawResponseStream) {
+                @Override
+                public void close() throws IOException {
+                    try {
+                        super.close();
+                    } finally {
+                        connection.disconnect();
+                    }
+                }
+            } : null;
+    }
 
     protected @NotNull String getHttpMethodName(
         @MagicConstant(
@@ -129,7 +179,8 @@ public class DynamicHurlStack extends HurlStack {
         ) int method
     ) {
         return switch (method) {
-            case Request.Method.POST -> "POST";
+            case Request.Method.POST,
+                 Request.Method.DEPRECATED_GET_OR_POST -> "POST";
             case Request.Method.PUT -> "PUT";
             case Request.Method.DELETE -> "DELETE";
             case Request.Method.HEAD -> "HEAD";

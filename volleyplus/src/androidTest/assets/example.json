@@ -1,0 +1,13 @@
+{
+    "param1": 1,
+    "param2": "Example",
+    "param3": {
+        "param1": false,
+        "param2": [
+            2,
+            4,
+            6,
+            8
+        ]
+    }
+}

@@ -22,41 +22,73 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/**
+ * A multipart file part whose contents can be written to an output stream without buffering
+ * the entire part in memory.
+ */
 public abstract class StreamPart {
     // 8KiB
     private static final int    BUFFER_SIZE = 8 << 10;
     private final        String fileName;
     private final        String contentType;
 
+    /**
+     * Creates a stream part with the given file name and media type.
+     *
+     * @param fileName    the file name sent in the multipart header
+     * @param contentType the media type, or {@code null} to use {@code application/octet-stream}
+     */
     protected StreamPart(@NotNull String fileName, @Nullable String contentType) {
         this.fileName = fileName;
         this.contentType = contentType != null ? contentType : "application/octet-stream";
     }
 
+    /**
+     * Returns the file name used in the multipart header.
+     *
+     * @return the part's file name
+     */
     public @NotNull String getFileName() {
         return fileName;
     }
 
+    /**
+     * Returns the part's media type.
+     *
+     * @return the part's media type
+     */
     public @NotNull String getContentType() {
         return contentType;
     }
 
     /**
-     * Devuelve el tamaño exacto en bytes si se conoce, o -1L si es desconocido (ej. InputStream puro).
+     * Returns the exact size in bytes when known, or {@code -1} when it is unknown.
+     *
+     * @return the part size in bytes, or {@code -1} if unknown
      */
     public long getContentLength() {
         return -1L;
     }
 
     /**
-     * Escribe los bytes de esta parte en el OutputStream sin cargar todo en RAM.
+     * Writes this part's bytes to the supplied stream without loading the entire part into memory.
+     *
+     * @param out the destination stream
+     * @throws IOException if the part cannot be read or written
      */
     public abstract void writeTo(@NotNull OutputStream out) throws IOException;
 
     // =========================================================================
-    // MÉTODOS DE FÁBRICA PARA CADA TIPO DE DATO
+    // Factory methods for supported data sources
     // =========================================================================
 
+    /**
+     * Creates a part backed by a file.
+     *
+     * @param file        the file to stream
+     * @param contentType the media type, or {@code null} for the default type
+     * @return a stream part backed by {@code file}
+     */
     @NonNull
     @Contract("_, _ -> new")
     public static StreamPart fromFile(@NotNull File file, @Nullable String contentType) {
@@ -75,6 +107,13 @@ public abstract class StreamPart {
         };
     }
 
+    /**
+     * Creates a part backed by a file-system path.
+     *
+     * @param path        the path to stream
+     * @param contentType the media type, or {@code null} for the default type
+     * @return a stream part backed by {@code path}
+     */
     @NonNull
     @Contract("_, _ -> new")
     public static StreamPart fromPath(@NotNull Path path, @Nullable String contentType) {
@@ -97,13 +136,22 @@ public abstract class StreamPart {
         };
     }
 
+    /**
+     * Creates a part backed by an input stream.
+     *
+     * @param inputStream the stream to consume when writing the part
+     * @param fileName    the file name sent in the multipart header
+     * @param contentType the media type, or {@code null} for the default type
+     * @param knownLength the stream length in bytes, or {@code -1} if unknown
+     * @return a stream part backed by {@code inputStream}
+     */
     @NonNull
     @Contract(value = "_, _, _, _ -> new", pure = true)
     public static StreamPart fromInputStream(
         @NotNull InputStream inputStream,
         @NotNull String fileName,
         @Nullable String contentType,
-        long knownLength // Pasa -1L si no sabes cuánto pesa
+        long knownLength // Use -1L when the stream length is unknown.
     ) {
         return new StreamPart(fileName, contentType) {
             @Override
@@ -120,6 +168,14 @@ public abstract class StreamPart {
         };
     }
 
+    /**
+     * Creates a part backed by a byte array.
+     *
+     * @param data        the part contents
+     * @param fileName    the file name sent in the multipart header
+     * @param contentType the media type, or {@code null} for the default type
+     * @return a stream part backed by {@code data}
+     */
     @NonNull
     @Contract(value = "_, _, _ -> new", pure = true)
     public static StreamPart fromBytes(
@@ -142,6 +198,14 @@ public abstract class StreamPart {
         };
     }
 
+    /**
+     * Creates a part backed by a character reader, encoded as UTF-8 when written.
+     *
+     * @param reader      the reader to consume when writing the part
+     * @param fileName    the file name sent in the multipart header
+     * @param contentType the media type, or {@code null} to use UTF-8 plain text
+     * @return a stream part backed by {@code reader}
+     */
     @NonNull
     @Contract(value = "_, _, _ -> new", pure = true)
     public static StreamPart fromReader(
@@ -165,7 +229,12 @@ public abstract class StreamPart {
     }
 
     /**
-     * Soporte nativo para Uris de Android (Storage Access Framework / Galería)
+     * Creates a part backed by an Android URI, such as a Storage Access Framework or gallery URI.
+     *
+     * @param resolver         the content resolver used to query and open the URI
+     * @param uri              the URI to stream
+     * @param fallbackFileName the file name to use if the provider does not supply one
+     * @return a stream part backed by {@code uri}
      */
     @NonNull
     public static StreamPart fromUri(

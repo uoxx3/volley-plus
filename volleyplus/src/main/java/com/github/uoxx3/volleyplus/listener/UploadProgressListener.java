@@ -1,12 +1,15 @@
 package com.github.uoxx3.volleyplus.listener;
 
+/**
+ * Receives byte-count updates while a request body is uploaded.
+ */
 @FunctionalInterface
 public interface UploadProgressListener {
     /**
-     * Se invoca en el hilo principal (UI Thread) conforme se escriben bytes en la red.
+     * Called on the main (UI) thread as bytes are written to the network.
      *
-     * @param bytesWritten Bytes enviados hasta el momento.
-     * @param totalBytes   Total de bytes de la petición, o -1L si el tamaño es desconocido (modo chunked).
+     * @param bytesWritten the number of bytes written so far
+     * @param totalBytes   the total request size, or {@code -1} if unknown (chunked mode)
      */
     void onProgress(long bytesWritten, long totalBytes);
 }

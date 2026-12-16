@@ -11,9 +11,12 @@ import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
+/**
+ * An output stream that counts written bytes and reports upload progress on the main thread.
+ */
 public class CountingOutputStream extends FilterOutputStream {
 
-    private static final long NOTIFY_INTERVAL_MS = 60L; // ~16 actualizaciones por segundo (fluido y ligero)
+    private static final long NOTIFY_INTERVAL_MS = 60L; // About 16 updates per second with modest overhead.
 
     private final long                   totalBytes;
     private final UploadProgressListener listener;
@@ -22,6 +25,13 @@ public class CountingOutputStream extends FilterOutputStream {
     private long bytesWritten   = 0L;
     private long lastNotifyTime = 0L;
 
+    /**
+     * Creates a counting stream that reports progress to the supplied listener.
+     *
+     * @param out        the stream to write to
+     * @param totalBytes the total number of bytes expected, or a negative value if unknown
+     * @param listener   the listener that receives upload progress updates
+     */
     public CountingOutputStream(
         @NonNull OutputStream out,
         long totalBytes,
@@ -33,14 +43,28 @@ public class CountingOutputStream extends FilterOutputStream {
         this.mainHandler = new Handler(Looper.getMainLooper());
     }
 
+    /**
+     * Writes a byte range and updates the progress count.
+     *
+     * @param b   the byte array containing the data
+     * @param off the starting offset in the array
+     * @param len the number of bytes to write
+     * @throws IOException if writing to the underlying stream fails
+     */
     @Override
     public void write(byte[] b, int off, int len) throws IOException {
-        // Escribimos directamente al stream subyacente (no usar super.write(b, off, len) porque llama byte a byte)
+        // Write directly to the underlying stream; FilterOutputStream.write(byte[], int, int) delegates byte by byte.
         out.write(b, off, len);
         bytesWritten += len;
         notifyProgressIfNeeded(false);
     }
 
+    /**
+     * Writes one byte and updates the progress count.
+     *
+     * @param b the byte to write
+     * @throws IOException if writing to the underlying stream fails
+     */
     @Override
     public void write(int b) throws IOException {
         out.write(b);
@@ -48,10 +72,15 @@ public class CountingOutputStream extends FilterOutputStream {
         notifyProgressIfNeeded(false);
     }
 
+    /**
+     * Flushes the underlying stream and reports the latest progress.
+     *
+     * @throws IOException if flushing the underlying stream fails
+     */
     @Override
     public void flush() throws IOException {
         out.flush();
-        // Asegura notificar el estado final exacto al vaciar el buffer
+        // Ensure the exact final progress is reported when the buffer is flushed.
         notifyProgressIfNeeded(true);
     }
 

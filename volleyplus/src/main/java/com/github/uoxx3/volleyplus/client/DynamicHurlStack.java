@@ -25,8 +25,21 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * A Volley {@link HurlStack} that streams requests implementing {@link StreamableRequest}.
+ * Other requests are handled by the standard {@link HurlStack} implementation.
+ */
 public class DynamicHurlStack extends HurlStack {
 
+    /**
+     * Executes a request, streaming its body when it implements {@link StreamableRequest}.
+     *
+     * @param request           the Volley request to execute
+     * @param additionalHeaders headers to add to the request
+     * @return the HTTP response
+     * @throws IOException      if the connection or request body cannot be processed
+     * @throws AuthFailureError if request authentication fails
+     */
     @SuppressWarnings({"MagicConstant"})
     @Override
     public HttpResponse executeRequest(
@@ -163,6 +176,12 @@ public class DynamicHurlStack extends HurlStack {
             } : null;
     }
 
+    /**
+     * Converts a Volley method constant to its HTTP method name.
+     *
+     * @param method the Volley request method
+     * @return the corresponding HTTP method name
+     */
     protected @NotNull String getHttpMethodName(
         @MagicConstant(
             intValues = {

@@ -2,12 +2,11 @@ package com.github.uoxx3.volleyplus.client
 
 import android.content.Context
 import com.android.volley.DefaultRetryPolicy
-import com.android.volley.NetworkResponse
 import com.android.volley.Request
 import com.android.volley.RequestQueue
-import com.android.volley.VolleyError
 import com.android.volley.toolbox.HttpHeaderParser
 import com.android.volley.toolbox.StringRequest
+import com.github.uoxx3.volleyplus.extensions.toRequestError
 import com.github.uoxx3.volleyplus.listener.UploadProgressListener
 import com.github.uoxx3.volleyplus.request.RequestError
 import com.github.uoxx3.volleyplus.request.RequestResult
@@ -600,26 +599,6 @@ class VolleyPlusClient(
         require(endpoint.isNotBlank()) { "The API endpoint cannot be blank." }
         require(!endpoint.contains("://")) { "Only relative API endpoints are accepted." }
         return "$normalizedBaseUrl/${endpoint.trimStart('/')}"
-    }
-
-    private fun VolleyError.toRequestError(): RequestError {
-        val response: NetworkResponse? = networkResponse
-        val responseMessage = response?.data
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { bytes -> String(bytes, StandardCharsets.UTF_8) }
-            ?.takeIf(String::isNotBlank)
-
-        val type = when {
-            this is com.android.volley.ParseError -> RequestError.ErrorType.Serialization
-            response != null                      -> RequestError.ErrorType.Http
-            else                                  -> RequestError.ErrorType.Network
-        }
-
-        return RequestError(
-            message = responseMessage ?: localizedMessage ?: "The network request failed.",
-            type = type,
-            statusCode = response?.statusCode,
-        )
     }
 
     companion object {

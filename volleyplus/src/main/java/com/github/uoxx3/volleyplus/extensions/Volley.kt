@@ -8,26 +8,41 @@ import com.android.volley.ServerError
 import com.android.volley.TimeoutError
 import com.android.volley.VolleyError
 import com.github.uoxx3.volleyplus.request.RequestError
+import java.nio.charset.StandardCharsets
 
-internal fun VolleyError.toRequestError(): RequestError {
+/**
+ * Converts this Volley error into a categorized [RequestError].
+ *
+ * A nonblank UTF-8 response body is preferred as the message, followed by the Volley error
+ * message and localized message, with an English fallback when none is available.
+ *
+ * @receiver the Volley error to convert
+ * @return the corresponding error category, message, and HTTP status code when available
+ */
+fun VolleyError.toRequestError(): RequestError {
     val networkResponse = this.networkResponse
+    val responseMessage = networkResponse?.data
+        ?.takeIf(ByteArray::isNotEmpty)
+        ?.let { String(it, StandardCharsets.UTF_8) }
+        ?.takeIf(String::isNotBlank)
+    val realMessage = responseMessage ?: message ?: localizedMessage
     val statusCode = networkResponse?.statusCode
 
     return when (this) {
         is ParseError                                          -> RequestError(
-            message = message ?: "Error al deserializar la respuesta del servidor",
+            message = realMessage ?: "Failed to deserialize the server response",
             type = RequestError.ErrorType.Serialization,
             statusCode = statusCode
         )
 
         is AuthFailureError, is ServerError                    -> RequestError(
-            message = message ?: "Error HTTP del servidor (${statusCode ?: "desconocido"})",
+            message = realMessage ?: "HTTP server error (${statusCode ?: "unknown"})",
             type = RequestError.ErrorType.Http,
             statusCode = statusCode
         )
 
         is NetworkError, is NoConnectionError, is TimeoutError -> RequestError(
-            message = message ?: "Error de conexión de red",
+            message = realMessage ?: "Network connection error",
             type = RequestError.ErrorType.Network,
             statusCode = statusCode
         )
@@ -36,13 +51,13 @@ internal fun VolleyError.toRequestError(): RequestError {
             // Treat a present HTTP code (for example, 4xx or 5xx wrapped in a generic VolleyError) as Http.
             if (statusCode != null) {
                 RequestError(
-                    message = message ?: "Error HTTP $statusCode",
+                    message = realMessage ?: "HTTP error $statusCode",
                     type = RequestError.ErrorType.Http,
                     statusCode = statusCode
                 )
             } else {
                 RequestError(
-                    message = message ?: "Error de red inesperado",
+                    message = realMessage ?: "Unexpected network error",
                     type = RequestError.ErrorType.Network,
                     statusCode = null
                 )

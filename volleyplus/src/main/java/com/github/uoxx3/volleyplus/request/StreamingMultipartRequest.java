@@ -28,12 +28,12 @@ import java.util.Map;
  */
 public class StreamingMultipartRequest extends Request<NetworkResponse> implements StreamableRequest {
 
-    private static final String LINE_END    = "\r\n";
+    private static final String LINE_END = "\r\n";
     private static final String TWO_HYPHENS = "--";
 
-    private final String                             boundary;
-    private final Map<String, String>                textParams;
-    private final Map<String, StreamPart>            attachments;
+    private final String boundary;
+    private final Map<String, String> textParams;
+    private final Map<String, StreamPart> attachments;
     private final Response.Listener<NetworkResponse> listener;
 
     private @Nullable UploadProgressListener progressListener;
@@ -174,8 +174,8 @@ public class StreamingMultipartRequest extends Request<NetworkResponse> implemen
 
         // 2. Attachments: (header + LINE_END + LINE_END) + part length
         for (Map.Entry<String, StreamPart> entry : attachments.entrySet()) {
-            StreamPart part       = entry.getValue();
-            long       partLength = part.getContentLength();
+            StreamPart part = entry.getValue();
+            long partLength = part.getContentLength();
 
             if (partLength < 0) {
                 return -1L;

@@ -12,6 +12,7 @@ sealed interface RequestResult<out T> {
      * @property data the decoded response value
      */
     data class Success<T>(val data: T) : RequestResult<T>
+
     /**
      * A failed request with a classified error.
      *
@@ -36,8 +37,10 @@ data class RequestError(
     enum class ErrorType {
         /** The server returned an unsuccessful HTTP response. */
         Http,
+
         /** The request failed before a usable server response was received. */
         Network,
+
         /** The response body could not be decoded. */
         Serialization,
     }

@@ -18,11 +18,11 @@ public class CountingOutputStream extends FilterOutputStream {
 
     private static final long NOTIFY_INTERVAL_MS = 60L; // About 16 updates per second with modest overhead.
 
-    private final long                   totalBytes;
+    private final long totalBytes;
     private final UploadProgressListener listener;
-    private final Handler                mainHandler;
+    private final Handler mainHandler;
 
-    private long bytesWritten   = 0L;
+    private long bytesWritten = 0L;
     private long lastNotifyTime = 0L;
 
     /**
@@ -85,7 +85,7 @@ public class CountingOutputStream extends FilterOutputStream {
     }
 
     private void notifyProgressIfNeeded(boolean force) {
-        long    now         = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         boolean isCompleted = totalBytes > 0 && bytesWritten >= totalBytes;
 
         if (force || isCompleted || (now - lastNotifyTime) >= NOTIFY_INTERVAL_MS) {

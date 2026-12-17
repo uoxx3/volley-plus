@@ -11,5 +11,3 @@ tab_width = 4
 
 [*.java]
 ij_java_indent_case_from_switch = true
-ij_java_align_consecutive_variable_declarations = true
-ij_java_align_group_field_declarations = true

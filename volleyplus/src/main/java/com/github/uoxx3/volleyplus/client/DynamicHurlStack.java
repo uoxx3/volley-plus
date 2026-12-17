@@ -52,7 +52,7 @@ public class DynamicHurlStack extends HurlStack {
         }
 
         // Generate new streaming request
-        URL           requestUlr = new URL(request.getUrl());
+        URL requestUlr = new URL(request.getUrl());
         URLConnection connection = createConnection(requestUlr);
 
         if (!(connection instanceof HttpURLConnection httpConnection)) {
@@ -112,7 +112,7 @@ public class DynamicHurlStack extends HurlStack {
             .entrySet()
             .stream()
             .flatMap((map) -> {
-                String       key     = map.getKey();
+                String key = map.getKey();
                 List<String> entries = map.getValue();
 
                 // Generate new list depending on the key
@@ -143,7 +143,7 @@ public class DynamicHurlStack extends HurlStack {
             .entrySet()
             .stream()
             .flatMap((map) -> {
-                String       key     = map.getKey();
+                String key = map.getKey();
                 List<String> entries = map.getValue();
 
                 // Generate new list depending on the key

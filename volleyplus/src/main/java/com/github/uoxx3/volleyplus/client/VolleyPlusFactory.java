@@ -31,7 +31,7 @@ public class VolleyPlusFactory {
      * Applies the VolleyPlus retry policy to a request.
      *
      * @param request the request to configure
-     * @param <T> the response type
+     * @param <T>     the response type
      * @return the same request with the VolleyPlus retry policy applied
      */
     @SuppressWarnings("unchecked")

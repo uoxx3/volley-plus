@@ -5,6 +5,7 @@ import android.util.Log
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
+import com.android.volley.RetryPolicy
 import com.android.volley.toolbox.HttpHeaderParser
 import com.android.volley.toolbox.StringRequest
 import com.github.uoxx3.volleyplus.extensions.toRequestError
@@ -44,7 +45,7 @@ class VolleyPlusClient(
     private val accessTokenProvider: () -> String? = { null },
     private val authorizationHeaderProvider: () -> String? = { null },
     private val json: Json = Json { ignoreUnknownKeys = true },
-    private val streamTimeoutMs: Int = 60_000,
+    private val streamTimeoutMs: Int = 60_000
 ) {
     private val requestQueue: RequestQueue = VolleyPlusFactory.newRequestQueue(context)
     private val normalizedBaseUrl: String = normalizeBaseUrl(baseUrl)
@@ -67,6 +68,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<T>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.GET,
@@ -76,6 +78,7 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         tag = tag,
         headers = headers,
+        retryPolicy = retryPolicy,
         callback = callback,
     )
 
@@ -93,6 +96,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<T>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.DELETE,
@@ -102,7 +106,8 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         tag = tag,
         headers = headers,
-        callback = callback,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /* -------------------------------------------------
@@ -127,6 +132,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.POST,
@@ -136,7 +142,8 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         tag = tag,
         headers = headers,
-        callback = callback,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /**
@@ -157,6 +164,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.PUT,
@@ -166,7 +174,8 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         tag = tag,
         headers = headers,
-        callback = callback,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /**
@@ -187,6 +196,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit
     ): Request<*> = executeStringRequest(
         method = Request.Method.PATCH,
@@ -196,7 +206,8 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         tag = tag,
         headers = headers,
-        callback = callback,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /* -------------------------------------------------
@@ -222,6 +233,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeMultipart(
         method = Request.Method.POST,
@@ -231,7 +244,9 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         progressListener = progressListener,
         tag = tag,
-        callback = callback,
+        headers = headers,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /**
@@ -253,6 +268,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeMultipart(
         method = Request.Method.PUT,
@@ -262,7 +279,9 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         progressListener = progressListener,
         tag = tag,
-        callback = callback,
+        headers = headers,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /**
@@ -284,6 +303,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeMultipart(
         method = Request.Method.PATCH,
@@ -293,7 +314,9 @@ class VolleyPlusClient(
         responseSerializer = responseSerializer,
         progressListener = progressListener,
         tag = tag,
-        callback = callback,
+        headers = headers,
+        retryPolicy = retryPolicy,
+        callback = callback
     )
 
     /* -------------------------------------------------
@@ -312,9 +335,16 @@ class VolleyPlusClient(
         endpoint: String,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
-        headers: Map<String, String> = emptyMap()
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<T> = awaitRequest { callback ->
-        get(endpoint, responseSerializer, tag, headers, callback)
+        get(
+            endpoint = endpoint,
+            responseSerializer = responseSerializer,
+            tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy, callback = callback
+        )
     }
 
     /**
@@ -330,8 +360,16 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
         headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null,
     ): RequestResult<T> = awaitRequest { callback ->
-        delete(endpoint, responseSerializer, tag, headers, callback)
+        delete(
+            endpoint = endpoint,
+            responseSerializer = responseSerializer,
+            tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
+            callback = callback
+        )
     }
 
     /**
@@ -350,9 +388,19 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
-        headers: Map<String, String> = emptyMap()
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
-        postJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
+        postJson(
+            endpoint = endpoint,
+            body = body,
+            bodySerializer = bodySerializer,
+            responseSerializer = responseSerializer,
+            tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
+            callback = callback
+        )
     }
 
     /**
@@ -371,9 +419,19 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
-        headers: Map<String, String> = emptyMap()
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
-        putJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
+        putJson(
+            endpoint = endpoint,
+            body = body,
+            bodySerializer = bodySerializer,
+            responseSerializer = responseSerializer,
+            tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
+            callback = callback
+        )
     }
 
     /**
@@ -392,9 +450,19 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
-        headers: Map<String, String> = emptyMap()
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
-        patchJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
+        patchJson(
+            endpoint = endpoint,
+            body = body,
+            bodySerializer = bodySerializer,
+            responseSerializer = responseSerializer,
+            tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
+            callback = callback
+        )
     }
 
     /**
@@ -415,6 +483,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
         postMultipart(
             endpoint = endpoint,
@@ -423,6 +493,8 @@ class VolleyPlusClient(
             responseSerializer = responseSerializer,
             progressListener = progressListener,
             tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
             callback = callback,
         )
     }
@@ -445,6 +517,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
         putMultipart(
             endpoint = endpoint,
@@ -453,6 +527,8 @@ class VolleyPlusClient(
             responseSerializer = responseSerializer,
             progressListener = progressListener,
             tag = tag,
+            headers = headers,
+            retryPolicy = retryPolicy,
             callback = callback,
         )
     }
@@ -475,6 +551,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener? = null,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
+        retryPolicy: RetryPolicy? = null
     ): RequestResult<Response> = awaitRequest { callback ->
         patchMultipart(
             endpoint = endpoint,
@@ -483,7 +561,9 @@ class VolleyPlusClient(
             responseSerializer = responseSerializer,
             progressListener = progressListener,
             tag = tag,
-            callback = callback,
+            headers = headers,
+            retryPolicy = retryPolicy,
+            callback = callback
         )
     }
 
@@ -528,6 +608,7 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<T>,
         tag: Any?,
         headers: Map<String, String>,
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<T>) -> Unit
     ): Request<*> {
         val request = object : StringRequest(
@@ -547,6 +628,8 @@ class VolleyPlusClient(
         }
 
         request.setShouldCache(false)
+        retryPolicy?.let(request::setRetryPolicy)
+
         if (tag != null) request.tag = tag
         requestQueue.add(request)
         return request
@@ -560,6 +643,8 @@ class VolleyPlusClient(
         responseSerializer: DeserializationStrategy<Response>,
         progressListener: UploadProgressListener?,
         tag: Any?,
+        headers: Map<String, String>,
+        retryPolicy: RetryPolicy? = null,
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> {
         val request = object : StreamingMultipartRequest(
@@ -582,11 +667,15 @@ class VolleyPlusClient(
 
         request.setProgressListener(progressListener)
         request.setShouldCache(false)
-        request.retryPolicy = DefaultRetryPolicy(
-            streamTimeoutMs,
-            0,
-            DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
-        )
+        if (retryPolicy == null) {
+            request.retryPolicy = DefaultRetryPolicy(
+                streamTimeoutMs,
+                0,
+                DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
+            )
+        } else {
+            request.retryPolicy = retryPolicy
+        }
         if (tag != null) request.tag = tag
         requestQueue.add(request)
         return request

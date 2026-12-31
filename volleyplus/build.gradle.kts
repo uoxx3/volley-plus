@@ -45,7 +45,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "com.github.uoxx3"
             artifactId = "volleyplus"
-            version = "0.1.0"
+            version = "0.1.1"
 
             afterEvaluate {
                 from(components["release"])

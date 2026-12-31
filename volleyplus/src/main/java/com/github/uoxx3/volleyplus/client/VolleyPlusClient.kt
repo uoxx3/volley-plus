@@ -1,6 +1,7 @@
 package com.github.uoxx3.volleyplus.client
 
 import android.content.Context
+import android.util.Log
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
@@ -12,6 +13,8 @@ import com.github.uoxx3.volleyplus.request.RequestError
 import com.github.uoxx3.volleyplus.request.RequestResult
 import com.github.uoxx3.volleyplus.request.StreamPart
 import com.github.uoxx3.volleyplus.request.StreamingMultipartRequest
+import com.github.uoxx3.volleyplus.utilities.DEBUG_VOLLEY_CLIENT
+import com.github.uoxx3.volleyplus.utilities.DEBUG_VOLLEY_REQUEST
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
@@ -63,6 +66,7 @@ class VolleyPlusClient(
         endpoint: String,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
         callback: (RequestResult<T>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.GET,
@@ -71,6 +75,7 @@ class VolleyPlusClient(
         contentType = null,
         responseSerializer = responseSerializer,
         tag = tag,
+        headers = headers,
         callback = callback,
     )
 
@@ -87,6 +92,7 @@ class VolleyPlusClient(
         endpoint: String,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
         callback: (RequestResult<T>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.DELETE,
@@ -95,6 +101,7 @@ class VolleyPlusClient(
         contentType = null,
         responseSerializer = responseSerializer,
         tag = tag,
+        headers = headers,
         callback = callback,
     )
 
@@ -119,6 +126,7 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.POST,
@@ -127,6 +135,7 @@ class VolleyPlusClient(
         contentType = "application/json; charset=utf-8",
         responseSerializer = responseSerializer,
         tag = tag,
+        headers = headers,
         callback = callback,
     )
 
@@ -147,6 +156,7 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
         callback: (RequestResult<Response>) -> Unit,
     ): Request<*> = executeStringRequest(
         method = Request.Method.PUT,
@@ -155,6 +165,7 @@ class VolleyPlusClient(
         contentType = "application/json; charset=utf-8",
         responseSerializer = responseSerializer,
         tag = tag,
+        headers = headers,
         callback = callback,
     )
 
@@ -175,7 +186,8 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
-        callback: (RequestResult<Response>) -> Unit,
+        headers: Map<String, String> = emptyMap(),
+        callback: (RequestResult<Response>) -> Unit
     ): Request<*> = executeStringRequest(
         method = Request.Method.PATCH,
         endpoint = endpoint,
@@ -183,6 +195,7 @@ class VolleyPlusClient(
         contentType = "application/json; charset=utf-8",
         responseSerializer = responseSerializer,
         tag = tag,
+        headers = headers,
         callback = callback,
     )
 
@@ -288,7 +301,7 @@ class VolleyPlusClient(
      * ------------------------------------------------- */
 
     /**
-     * Suspends until a GET request completes or the coroutine is cancelled.
+     * Suspends until a GET request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
@@ -299,12 +312,13 @@ class VolleyPlusClient(
         endpoint: String,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap()
     ): RequestResult<T> = awaitRequest { callback ->
-        get(endpoint, responseSerializer, tag, callback)
+        get(endpoint, responseSerializer, tag, headers, callback)
     }
 
     /**
-     * Suspends until a DELETE request completes or the coroutine is cancelled.
+     * Suspends until a DELETE request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
@@ -315,12 +329,13 @@ class VolleyPlusClient(
         endpoint: String,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap(),
     ): RequestResult<T> = awaitRequest { callback ->
-        delete(endpoint, responseSerializer, tag, callback)
+        delete(endpoint, responseSerializer, tag, headers, callback)
     }
 
     /**
-     * Suspends until a JSON POST request completes or the coroutine is cancelled.
+     * Suspends until a JSON POST request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param body request body to encode
@@ -335,12 +350,13 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap()
     ): RequestResult<Response> = awaitRequest { callback ->
-        postJson(endpoint, body, bodySerializer, responseSerializer, tag, callback)
+        postJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
     }
 
     /**
-     * Suspends until a JSON PUT request completes or the coroutine is cancelled.
+     * Suspends until a JSON PUT request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param body request body to encode
@@ -355,12 +371,13 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap()
     ): RequestResult<Response> = awaitRequest { callback ->
-        putJson(endpoint, body, bodySerializer, responseSerializer, tag, callback)
+        putJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
     }
 
     /**
-     * Suspends until a JSON PATCH request completes or the coroutine is cancelled.
+     * Suspends until a JSON PATCH request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param body request body to encode
@@ -375,12 +392,13 @@ class VolleyPlusClient(
         bodySerializer: SerializationStrategy<Body>,
         responseSerializer: DeserializationStrategy<Response>,
         tag: Any? = null,
+        headers: Map<String, String> = emptyMap()
     ): RequestResult<Response> = awaitRequest { callback ->
-        patchJson(endpoint, body, bodySerializer, responseSerializer, tag, callback)
+        patchJson(endpoint, body, bodySerializer, responseSerializer, tag, headers, callback)
     }
 
     /**
-     * Suspends until a multipart POST request completes or the coroutine is cancelled.
+     * Suspends until a multipart POST request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param textParams text fields to include
@@ -410,7 +428,7 @@ class VolleyPlusClient(
     }
 
     /**
-     * Suspends until a multipart PUT request completes or the coroutine is cancelled.
+     * Suspends until a multipart PUT request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param textParams text fields to include
@@ -440,7 +458,7 @@ class VolleyPlusClient(
     }
 
     /**
-     * Suspends until a multipart PATCH request completes or the coroutine is cancelled.
+     * Suspends until a multipart PATCH request completes or the coroutine is canceled.
      *
      * @param endpoint relative API endpoint
      * @param textParams text fields to include
@@ -493,7 +511,10 @@ class VolleyPlusClient(
         }
         response.invokeOnCompletion { cause ->
             if (cause is CancellationException) {
+                Log.e(DEBUG_VOLLEY_REQUEST, "canceled: ${request.url}", cause)
                 request.cancel()
+            } else {
+                Log.i(DEBUG_VOLLEY_REQUEST, "completed: ${request.url}")
             }
         }
         return response.await()
@@ -506,7 +527,8 @@ class VolleyPlusClient(
         contentType: String?,
         responseSerializer: DeserializationStrategy<T>,
         tag: Any?,
-        callback: (RequestResult<T>) -> Unit,
+        headers: Map<String, String>,
+        callback: (RequestResult<T>) -> Unit
     ): Request<*> {
         val request = object : StringRequest(
             method,
@@ -514,7 +536,8 @@ class VolleyPlusClient(
             { response -> callback(decodeResponse(response, responseSerializer)) },
             { error -> callback(RequestResult.Failure(error.toRequestError())) },
         ) {
-            override fun getHeaders(): MutableMap<String, String> = buildAuthHeaders()
+            override fun getHeaders(): MutableMap<String, String> = headers.toMutableMap()
+                .also { it.putAll(buildAuthHeaders()) }
 
             override fun getBodyContentType(): String =
                 contentType ?: super.getBodyContentType()
@@ -598,7 +621,9 @@ class VolleyPlusClient(
     private fun resolveUrl(endpoint: String): String {
         require(endpoint.isNotBlank()) { "The API endpoint cannot be blank." }
         require(!endpoint.contains("://")) { "Only relative API endpoints are accepted." }
-        return "$normalizedBaseUrl/${endpoint.trimStart('/')}"
+        return "$normalizedBaseUrl/${endpoint.trimStart('/')}".also {
+            Log.i(DEBUG_VOLLEY_CLIENT, "endpoint: $it")
+        }
     }
 
     companion object {

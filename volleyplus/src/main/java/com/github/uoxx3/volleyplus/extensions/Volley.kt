@@ -1,5 +1,6 @@
 package com.github.uoxx3.volleyplus.extensions
 
+import android.util.Log
 import com.android.volley.AuthFailureError
 import com.android.volley.NetworkError
 import com.android.volley.NoConnectionError
@@ -8,6 +9,7 @@ import com.android.volley.ServerError
 import com.android.volley.TimeoutError
 import com.android.volley.VolleyError
 import com.github.uoxx3.volleyplus.request.RequestError
+import com.github.uoxx3.volleyplus.utilities.DEBUG_VOLLEY_REQUEST
 import java.nio.charset.StandardCharsets
 
 /**
@@ -28,6 +30,7 @@ fun VolleyError.toRequestError(): RequestError {
     val realMessage = responseMessage ?: message ?: localizedMessage
     val statusCode = networkResponse?.statusCode
 
+    Log.e(DEBUG_VOLLEY_REQUEST, this.localizedMessage ?: "", this)
     return when (this) {
         is ParseError                                          -> RequestError(
             message = realMessage ?: "Failed to deserialize the server response",

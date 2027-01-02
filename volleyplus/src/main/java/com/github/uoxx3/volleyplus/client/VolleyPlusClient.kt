@@ -24,6 +24,7 @@ import kotlinx.serialization.json.Json
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A typed Volley client for JSON and streaming multipart API requests.
@@ -37,7 +38,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * @param accessTokenProvider supplies a token for the Bearer authorization header
  * @param authorizationHeaderProvider supplies a complete Authorization header, if available
  * @param json serializer configuration used to encode and decode JSON
- * @param streamTimeoutMs timeout in milliseconds for streaming requests
+ * @param commonMultipartPolicy shared default retry policy for multipart requests (60-second timeout, no retries)
+ * @param commonPolicy shared default retry policy for non-multipart requests (Volley defaults)
  */
 class VolleyPlusClient(
     context: Context,
@@ -45,7 +47,12 @@ class VolleyPlusClient(
     private val accessTokenProvider: () -> String? = { null },
     private val authorizationHeaderProvider: () -> String? = { null },
     private val json: Json = Json { ignoreUnknownKeys = true },
-    private val streamTimeoutMs: Int = 60_000
+    private val commonMultipartPolicy: RetryPolicy = DefaultRetryPolicy(
+        60.seconds.inWholeMilliseconds.toInt(),
+        0,
+        DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
+    ),
+    private val commonPolicy: RetryPolicy = DefaultRetryPolicy()
 ) {
     private val requestQueue: RequestQueue = VolleyPlusFactory.newRequestQueue(context)
     private val normalizedBaseUrl: String = normalizeBaseUrl(baseUrl)
@@ -60,6 +67,8 @@ class VolleyPlusClient(
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -88,6 +97,8 @@ class VolleyPlusClient(
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -122,6 +133,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -154,6 +167,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -186,6 +201,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -223,6 +240,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -258,6 +277,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -293,6 +314,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @param callback receives the decoded result or a request failure
      * @return the queued Volley request
      */
@@ -329,6 +352,8 @@ class VolleyPlusClient(
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <T> getAwait(
@@ -353,6 +378,8 @@ class VolleyPlusClient(
      * @param endpoint relative API endpoint
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <T> deleteAwait(
@@ -380,6 +407,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Body, Response> postJsonAwait(
@@ -411,6 +440,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Body, Response> putJsonAwait(
@@ -442,6 +473,8 @@ class VolleyPlusClient(
      * @param bodySerializer serializer for [body]
      * @param responseSerializer serializer for the response body
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Body, Response> patchJsonAwait(
@@ -474,6 +507,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Response> postMultipartAwait(
@@ -508,6 +543,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Response> putMultipartAwait(
@@ -542,6 +579,8 @@ class VolleyPlusClient(
      * @param responseSerializer serializer for the response body
      * @param progressListener optional upload progress listener
      * @param tag optional request tag for cancellation
+     * @param headers additional request headers; generated authentication headers take precedence
+     * @param retryPolicy request-specific retry policy, or `null` to use the configured default
      * @return the decoded result or a request failure
      */
     suspend fun <Response> patchMultipartAwait(
@@ -628,7 +667,11 @@ class VolleyPlusClient(
         }
 
         request.setShouldCache(false)
-        retryPolicy?.let(request::setRetryPolicy)
+        if (retryPolicy == null) {
+            request.retryPolicy = commonPolicy
+        } else {
+            request.retryPolicy = retryPolicy
+        }
 
         if (tag != null) request.tag = tag
         requestQueue.add(request)
@@ -669,11 +712,7 @@ class VolleyPlusClient(
         request.setProgressListener(progressListener)
         request.setShouldCache(false)
         if (retryPolicy == null) {
-            request.retryPolicy = DefaultRetryPolicy(
-                streamTimeoutMs,
-                0,
-                DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
-            )
+            request.retryPolicy = commonMultipartPolicy
         } else {
             request.retryPolicy = retryPolicy
         }

@@ -662,7 +662,8 @@ class VolleyPlusClient(
             },
             { error -> callback(RequestResult.Failure(error.toRequestError())) },
         ) {
-            override fun getHeaders(): MutableMap<String, String> = buildAuthHeaders()
+            override fun getHeaders(): MutableMap<String, String> = headers.toMutableMap()
+                .also { it.putAll(buildAuthHeaders()) }
         }
 
         request.setProgressListener(progressListener)
